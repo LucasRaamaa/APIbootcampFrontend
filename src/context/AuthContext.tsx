@@ -6,6 +6,8 @@ interface AuthContextType {
   user: IUser | null;
   token: string | null;
   isLoading: boolean;
+  sessionMessage: string | null;
+  clearSessionMessage: () => void;
   login: (token: string, payloadUser?: Partial<IUser>) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
@@ -17,6 +19,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [token, setToken] = useState<string | null>(() => localStorage.getItem("token"));
   const [user, setUser] = useState<IUser | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [sessionMessage, setSessionMessage] = useState<string | null>(null);
+
+  const clearSessionMessage = useCallback(() => setSessionMessage(null), []);
 
   const refreshUser = useCallback(async () => {
     const savedToken = localStorage.getItem("token");
@@ -43,7 +48,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshUser();
   }, [refreshUser]);
 
+  useEffect(() => {
+    const handleExpired = (event: Event) => {
+      const customEvent = event as CustomEvent<string>;
+      localStorage.removeItem("token");
+      setToken(null);
+      setUser(null);
+      setSessionMessage(
+        customEvent.detail || "Tu sesión ha expirado. Volvé a iniciar sesión."
+      );
+    };
+
+    window.addEventListener("auth:expired", handleExpired);
+    return () => window.removeEventListener("auth:expired", handleExpired);
+  }, []);
+
   const login = async (newToken: string) => {
+    setSessionMessage(null);
     localStorage.setItem("token", newToken);
     setToken(newToken);
     setIsLoading(true);
@@ -51,13 +72,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = () => {
+    setSessionMessage(null);
     localStorage.removeItem("token");
     setToken(null);
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, isLoading, login, logout, refreshUser }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        token,
+        isLoading,
+        sessionMessage,
+        clearSessionMessage,
+        login,
+        logout,
+        refreshUser,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

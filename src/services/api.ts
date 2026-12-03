@@ -21,6 +21,13 @@ export async function apiRequest<T = any>(
 
   if (!response.ok) {
     const errorMsg = data?.error || data?.message || "Ocurrió un error en la solicitud";
+
+    // Si vence o falla el token en una ruta protegida, notificamos cierre de sesion limpio
+    const isPasswordCheck = endpoint === "/auth/me/password" && errorMsg.toLowerCase().includes("contraseña");
+    if (response.status === 401 && token && !isPasswordCheck) {
+      window.dispatchEvent(new CustomEvent("auth:expired", { detail: errorMsg }));
+    }
+
     const details = data?.details ? ` (${data.details.join(", ")})` : "";
     throw new Error(`${errorMsg}${details}`);
   }

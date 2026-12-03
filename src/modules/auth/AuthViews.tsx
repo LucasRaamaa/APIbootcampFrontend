@@ -5,7 +5,7 @@ import { userService } from "../user/userService";
 import { LogIn, UserPlus } from "lucide-react";
 
 export const AuthViews: React.FC = () => {
-  const { login } = useAuth();
+  const { login, sessionMessage, clearSessionMessage } = useAuth();
   const [tab, setTab] = useState<"login" | "register">("login");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -23,6 +23,7 @@ export const AuthViews: React.FC = () => {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    clearSessionMessage();
     setLoading(true);
     try {
       const res = await authService.login({ email, password });
@@ -92,6 +93,12 @@ export const AuthViews: React.FC = () => {
             Registrarse
           </button>
         </div>
+
+        {sessionMessage && (
+          <div className="p-3 mb-4 rounded-xl text-sm bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-900/50">
+            {sessionMessage}
+          </div>
+        )}
 
         {error && (
           <div className="p-3 mb-4 rounded-xl text-sm bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50">
