@@ -17,6 +17,7 @@ import { IAccount } from "./types";
 export const App: React.FC = () => {
   const { user, isLoading } = useAuth();
   const [account, setAccount] = useState<IAccount | null>(null);
+  const [accountLoading, setAccountLoading] = useState<boolean>(false);
   const [refreshKey, setRefreshKey] = useState<number>(0);
 
   // Modals state
@@ -27,12 +28,18 @@ export const App: React.FC = () => {
   const [showAdmin, setShowAdmin] = useState(false);
 
   const fetchAccount = useCallback(async () => {
-    if (!user) return;
+    if (!user) {
+      setAccount(null);
+      return;
+    }
+    setAccountLoading(true);
     try {
       const data = await accountService.getMyAccount();
       setAccount(data);
     } catch (err) {
       console.error("Error al cargar la cuenta:", err);
+    } finally {
+      setAccountLoading(false);
     }
   }, [user]);
 
@@ -66,12 +73,18 @@ export const App: React.FC = () => {
         ) : (
           <div className="max-w-5xl mx-auto px-4 py-8 space-y-6">
             {/* Tarjeta de Cuenta */}
-            <AccountCard
-              account={account}
-              onOpenDeposit={() => setShowDeposit(true)}
-              onOpenTransfer={() => setShowTransfer(true)}
-              onOpenAlias={() => setShowAlias(true)}
-            />
+            {accountLoading && !account ? (
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 text-center text-sm font-semibold text-slate-400">
+                Cargando datos de tu cuenta...
+              </div>
+            ) : (
+              <AccountCard
+                account={account}
+                onOpenDeposit={() => setShowDeposit(true)}
+                onOpenTransfer={() => setShowTransfer(true)}
+                onOpenAlias={() => setShowAlias(true)}
+              />
+            )}
 
             {/* Listado de Movimientos */}
             <MovementsSection refreshTrigger={refreshKey} />
