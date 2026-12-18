@@ -1,12 +1,20 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { authService } from "./authService";
 import { userService } from "../user/userService";
 import { LogIn, UserPlus } from "lucide-react";
 
-export const AuthViews: React.FC = () => {
+interface AuthViewsProps {
+  mode: "login" | "register";
+}
+
+export const AuthViews: React.FC<AuthViewsProps> = ({ mode }) => {
   const { login, sessionMessage, clearSessionMessage } = useAuth();
-  const [tab, setTab] = useState<"login" | "register">("login");
+  const navigate = useNavigate();
+  const location = useLocation();
+  const fromPath = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || "/";
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -20,14 +28,19 @@ export const AuthViews: React.FC = () => {
   const [regEmail, setRegEmail] = useState("");
   const [regPassword, setRegPassword] = useState("");
 
+  useEffect(() => {
+    setError(null);
+  }, [mode]);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     clearSessionMessage();
     setLoading(true);
     try {
-      const res = await authService.login({ email, password });
-      await login(res.accessToken, res.payload);
+      await authService.login({ email, password });
+      await login();
+      navigate(fromPath, { replace: true });
     } catch (err: any) {
       setError(err.message || "Credenciales incorrectas");
     } finally {
@@ -38,6 +51,7 @@ export const AuthViews: React.FC = () => {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    clearSessionMessage();
     setLoading(true);
     try {
       await userService.register({
@@ -46,12 +60,12 @@ export const AuthViews: React.FC = () => {
         email: regEmail,
         password: regPassword,
       });
-      // Auto login tras registro
-      const loginRes = await authService.login({
+      await authService.login({
         email: regEmail,
         password: regPassword,
       });
-      await login(loginRes.accessToken, loginRes.payload);
+      await login();
+      navigate("/", { replace: true });
     } catch (err: any) {
       setError(err.message || "Error al registrar usuario");
     } finally {
@@ -62,51 +76,49 @@ export const AuthViews: React.FC = () => {
   return (
     <div className="max-w-md mx-auto my-12 px-4">
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-8 transition-colors">
-        {/* Selector de pestañas */}
+        {/* Navegación por rutas entre /login y /registro */}
         <div className="grid grid-cols-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl mb-6">
-          <button
-            type="button"
-            onClick={() => {
-              setTab("login");
-              setError(null);
-            }}
-            className={`py-2 px-3 rounded-lg text-sm font-bold transition-all ${
-              tab === "login"
+          <Link
+            to="/login"
+            className={`py-2 px-3 rounded-lg text-sm font-bold text-center transition-all ${
+              mode === "login"
                 ? "bg-white dark:bg-slate-700 text-blue-600 dark:text-white shadow-sm"
                 : "text-slate-500 hover:text-slate-900 dark:hover:text-slate-200"
             }`}
           >
             Iniciar Sesión
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setTab("register");
-              setError(null);
-            }}
-            className={`py-2 px-3 rounded-lg text-sm font-bold transition-all ${
-              tab === "register"
+          </Link>
+          <Link
+            to="/registro"
+            className={`py-2 px-3 rounded-lg text-sm font-bold text-center transition-all ${
+              mode === "register"
                 ? "bg-white dark:bg-slate-700 text-blue-600 dark:text-white shadow-sm"
                 : "text-slate-500 hover:text-slate-900 dark:hover:text-slate-200"
             }`}
           >
             Registrarse
-          </button>
+          </Link>
         </div>
 
         {sessionMessage && (
-          <div className="p-3 mb-4 rounded-xl text-sm bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-900/50">
+          <div
+            role="alert"
+            className="p-3 mb-4 rounded-xl text-sm bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-900/50"
+          >
             {sessionMessage}
           </div>
         )}
 
         {error && (
-          <div className="p-3 mb-4 rounded-xl text-sm bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50">
+          <div
+            role="alert"
+            className="p-3 mb-4 rounded-xl text-sm bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50"
+          >
             {error}
           </div>
         )}
 
-        {tab === "login" ? (
+        {mode === "login" ? (
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
@@ -168,7 +180,7 @@ export const AuthViews: React.FC = () => {
                   required
                   value={lastname}
                   onChange={(e) => setLastname(e.target.value)}
-                  placeholder="Perez"
+                  placeholder="Pérez"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
                 />
               </div>
