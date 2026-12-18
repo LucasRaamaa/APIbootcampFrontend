@@ -1,28 +1,42 @@
 import React, { useEffect, useState, useCallback } from "react";
+import { Link } from "react-router-dom";
 import { IMovement, IPagination } from "../../types";
 import { movementsService } from "./movementsService";
-import { ArrowDownLeft, ArrowUpRight, Clock, RefreshCw } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, ChevronRight, Clock, RefreshCw } from "lucide-react";
 
-export const MovementsSection: React.FC<{ refreshTrigger?: number }> = ({ refreshTrigger }) => {
+interface MovementsSectionProps {
+  refreshTrigger?: number;
+  limit?: number;
+  showViewAllLink?: boolean;
+}
+
+export const MovementsSection: React.FC<MovementsSectionProps> = ({
+  refreshTrigger,
+  limit = 5,
+  showViewAllLink = false,
+}) => {
   const [movements, setMovements] = useState<IMovement[]>([]);
   const [pagination, setPagination] = useState<IPagination | null>(null);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchMovements = useCallback(async (p: number) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await movementsService.getMyMovements(p, 5);
-      setMovements(res.movements);
-      setPagination(res.pagination);
-    } catch (err: any) {
-      setError(err.message || "Error al cargar movimientos");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const fetchMovements = useCallback(
+    async (p: number) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await movementsService.getMyMovements(p, limit);
+        setMovements(res.movements);
+        setPagination(res.pagination);
+      } catch (err: any) {
+        setError(err.message || "Error al cargar movimientos");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [limit]
+  );
 
   useEffect(() => {
     fetchMovements(page);
@@ -30,23 +44,37 @@ export const MovementsSection: React.FC<{ refreshTrigger?: number }> = ({ refres
 
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm transition-colors">
-      <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-100 dark:border-slate-800">
+      <div className="flex items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-100 dark:border-slate-800">
         <div className="flex items-center gap-2.5">
           <Clock size={20} className="text-blue-600 dark:text-blue-500" />
           <h3 className="text-lg font-bold text-slate-900 dark:text-white">Últimos Movimientos</h3>
         </div>
-        <button
-          onClick={() => fetchMovements(page)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
-          title="Actualizar movimientos"
-        >
-          <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
-          <span>Refrescar</span>
-        </button>
+        <div className="flex items-center gap-2">
+          {showViewAllLink && (
+            <Link
+              to="/movimientos"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-950/70 transition"
+            >
+              <span>Ver todos</span>
+              <ChevronRight size={14} />
+            </Link>
+          )}
+          <button
+            onClick={() => fetchMovements(page)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
+            title="Actualizar movimientos"
+          >
+            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+            <span>Refrescar</span>
+          </button>
+        </div>
       </div>
 
       {error && (
-        <div className="p-3 mb-4 rounded-xl text-sm bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50">
+        <div
+          role="alert"
+          className="p-3 mb-4 rounded-xl text-sm bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50"
+        >
           {error}
         </div>
       )}
@@ -59,7 +87,6 @@ export const MovementsSection: React.FC<{ refreshTrigger?: number }> = ({ refres
         <div className="space-y-2.5">
           {movements.map((mov) => {
             const isDeposit = mov.type === "deposit";
-            // Una transacción suma dinero si es depósito o si el saldo final es mayor al anterior
             const isIncoming = isDeposit || mov.balanceAfter > mov.balanceBefore;
 
             let title = "Transferencia Enviada";
@@ -84,9 +111,10 @@ export const MovementsSection: React.FC<{ refreshTrigger?: number }> = ({ refres
               : null;
 
             return (
-              <div
+              <Link
                 key={mov._id}
-                className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700 transition"
+                to={`/movimientos/${mov._id}`}
+                className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-700 hover:bg-slate-100/70 dark:hover:bg-slate-800/80 transition group"
               >
                 <div className="flex items-center gap-3">
                   <div
@@ -99,7 +127,7 @@ export const MovementsSection: React.FC<{ refreshTrigger?: number }> = ({ refres
                     {isIncoming ? <ArrowDownLeft size={20} /> : <ArrowUpRight size={20} />}
                   </div>
                   <div>
-                    <div className="font-bold text-sm text-slate-900 dark:text-white">
+                    <div className="font-bold text-sm text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition">
                       {title}
                     </div>
                     <div className="text-xs text-slate-400">
@@ -109,31 +137,33 @@ export const MovementsSection: React.FC<{ refreshTrigger?: number }> = ({ refres
                   </div>
                 </div>
 
-                <div className="text-right">
-                  <div
-                    className={`font-extrabold text-sm sm:text-base ${
-                      isIncoming
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : "text-rose-600 dark:text-rose-400"
-                    }`}
-                  >
-                    {isIncoming ? "+" : "-"} $
-                    {Number(mov.amount).toLocaleString("es-AR", {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                <div className="flex items-center gap-3">
+                  <div className="text-right">
+                    <div
+                      className={`font-extrabold text-sm sm:text-base ${
+                        isIncoming
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-rose-600 dark:text-rose-400"
+                      }`}
+                    >
+                      {isIncoming ? "+" : "-"} $
+                      {Number(mov.amount).toLocaleString("es-AR", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
+                    </div>
+                    <div className="text-[11px] text-slate-400">
+                      Saldo: ${Number(mov.balanceAfter).toLocaleString("es-AR", { minimumFractionDigits: 2 })}
+                    </div>
                   </div>
-                  <div className="text-[11px] text-slate-400">
-                    Saldo: ${Number(mov.balanceAfter).toLocaleString("es-AR", { minimumFractionDigits: 2 })}
-                  </div>
+                  <ChevronRight size={16} className="text-slate-300 dark:text-slate-600 group-hover:text-blue-500 transition" />
                 </div>
-              </div>
+              </Link>
             );
           })}
         </div>
       )}
 
-      {/* Paginación */}
       {pagination && pagination.totalPages > 1 && (
         <div className="flex items-center justify-between pt-4 mt-4 border-t border-slate-100 dark:border-slate-800">
           <button

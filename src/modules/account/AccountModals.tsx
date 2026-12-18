@@ -85,7 +85,10 @@ export const DepositModal: React.FC<DepositModalProps> = ({ isOpen, onClose, onS
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
-            <div className="p-3 rounded-xl text-sm bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50">
+            <div
+              role="alert"
+              className="p-3 rounded-xl text-sm bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50"
+            >
               {error}
             </div>
           )}
@@ -213,7 +216,10 @@ export const TransferModal: React.FC<TransferModalProps> = ({ isOpen, onClose, o
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
-            <div className="p-3 rounded-xl text-sm bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50">
+            <div
+              role="alert"
+              className="p-3 rounded-xl text-sm bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50"
+            >
               {error}
             </div>
           )}
@@ -303,7 +309,10 @@ export const ChangeAliasModal: React.FC<ChangeAliasModalProps> = ({
     <Modal isOpen={isOpen} onClose={onClose} title="Modificar Alias">
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div className="p-3 rounded-xl text-sm bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50">
+          <div
+            role="alert"
+            className="p-3 rounded-xl text-sm bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50"
+          >
             {error}
           </div>
         )}
