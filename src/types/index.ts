@@ -19,20 +19,24 @@ export interface IAccount {
   updatedAt?: string;
 }
 
+export interface IMovementAccountRef {
+  _id: string;
+  alias: string;
+  cvu: string;
+  name?: string;
+}
+
 export interface IMovement {
   _id: string;
   type: "deposit" | "transfer";
-  account: string;
+  account: string | IMovementAccountRef;
   amount: number;
   transferId?: string | null;
-  counterpartAccount?: {
-    _id: string;
-    alias: string;
-    cvu: string;
-  } | null;
+  counterpartAccount?: IMovementAccountRef | null;
   balanceBefore: number;
   balanceAfter: number;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface IPagination {

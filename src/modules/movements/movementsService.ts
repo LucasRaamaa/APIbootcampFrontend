@@ -10,4 +10,8 @@ export const movementsService = {
       `/movements/me?page=${page}&limit=${limit}`
     );
   },
+
+  async getMovementById(id: string): Promise<IMovement> {
+    return apiRequest<IMovement>(`/movements/${id}`);
+  },
 };

@@ -1,19 +1,23 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
+interface ApiRequestOptions extends RequestInit {
+  skipAuthExpiredEvent?: boolean;
+}
+
 export async function apiRequest<T = any>(
   endpoint: string,
-  options: RequestInit = {}
+  options: ApiRequestOptions = {}
 ): Promise<T> {
-  const token = localStorage.getItem("token");
+  const { skipAuthExpiredEvent = false, ...fetchOptions } = options;
 
   const headers: HeadersInit = {
     "Content-Type": "application/json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...options.headers,
+    ...fetchOptions.headers,
   };
 
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    ...options,
+    ...fetchOptions,
+    credentials: "include",
     headers,
   });
 
@@ -22,9 +26,11 @@ export async function apiRequest<T = any>(
   if (!response.ok) {
     const errorMsg = data?.error || data?.message || "Ocurrió un error en la solicitud";
 
-    // Si vence o falla el token en una ruta protegida, notificamos cierre de sesion limpio
-    const isPasswordCheck = endpoint === "/auth/me/password" && errorMsg.toLowerCase().includes("contraseña");
-    if (response.status === 401 && token && !isPasswordCheck) {
+    const isLoginOrPasswordCheck =
+      endpoint === "/auth" ||
+      (endpoint === "/auth/me/password" && errorMsg.toLowerCase().includes("contraseña"));
+
+    if (response.status === 401 && !skipAuthExpiredEvent && !isLoginOrPasswordCheck) {
       window.dispatchEvent(new CustomEvent("auth:expired", { detail: errorMsg }));
     }
 

@@ -4,19 +4,17 @@ import { authService } from "../modules/auth/authService";
 
 interface AuthContextType {
   user: IUser | null;
-  token: string | null;
   isLoading: boolean;
   sessionMessage: string | null;
   clearSessionMessage: () => void;
-  login: (token: string, payloadUser?: Partial<IUser>) => Promise<void>;
-  logout: () => void;
+  login: () => Promise<void>;
+  logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem("token"));
   const [user, setUser] = useState<IUser | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [sessionMessage, setSessionMessage] = useState<string | null>(null);
@@ -24,20 +22,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const clearSessionMessage = useCallback(() => setSessionMessage(null), []);
 
   const refreshUser = useCallback(async () => {
-    const savedToken = localStorage.getItem("token");
-    if (!savedToken) {
-      setUser(null);
-      setIsLoading(false);
-      return;
-    }
-
     try {
       const userData = await authService.getMe();
       setUser(userData);
-    } catch (err) {
-      console.warn("Token expired or invalid", err);
-      localStorage.removeItem("token");
-      setToken(null);
+    } catch {
       setUser(null);
     } finally {
       setIsLoading(false);
@@ -51,8 +39,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     const handleExpired = (event: Event) => {
       const customEvent = event as CustomEvent<string>;
-      localStorage.removeItem("token");
-      setToken(null);
       setUser(null);
       setSessionMessage(
         customEvent.detail || "Tu sesión ha expirado. Volvé a iniciar sesión."
@@ -63,26 +49,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => window.removeEventListener("auth:expired", handleExpired);
   }, []);
 
-  const login = async (newToken: string) => {
+  const login = async () => {
     setSessionMessage(null);
-    localStorage.setItem("token", newToken);
-    setToken(newToken);
     setIsLoading(true);
     await refreshUser();
   };
 
-  const logout = () => {
+  const logout = async () => {
     setSessionMessage(null);
-    localStorage.removeItem("token");
-    setToken(null);
-    setUser(null);
+    try {
+      await authService.logout();
+    } catch {
+      // Si el token ya venció igual limpiamos el estado local
+    } finally {
+      setUser(null);
+    }
   };
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        token,
         isLoading,
         sessionMessage,
         clearSessionMessage,
